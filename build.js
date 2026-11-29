@@ -4,6 +4,7 @@ const zlib = require("node:zlib");
 
 const archive = Buffer.from(fs.readFileSync("nefs-site.zip.b64", "utf8").trim(), "base64");
 const outDir = "site";
+const sourcePrefix = "nefs-finds-concept/";
 let offset = 0;
 let extracted = 0;
 
@@ -19,10 +20,15 @@ while (offset + 30 <= archive.length && archive.readUInt32LE(offset) === 0x04034
 
   if (!data) throw new Error(`Unsupported ZIP compression method ${method} in ${name}`);
 
-  const parts = name.split("/");
-  const relative = parts.slice(1).join("/");
+  // Accept both the root-level three-file bundle and the full folder-wrapped archive.
+  const relative = name.startsWith(sourcePrefix) ? name.slice(sourcePrefix.length) : name;
+  const destinationPath = path.normalize(relative);
+  if (destinationPath.startsWith("..") || path.isAbsolute(destinationPath)) {
+    throw new Error(`Unsafe archive path: ${name}`);
+  }
+
   if (relative && !name.endsWith("/")) {
-    const destination = path.join(outDir, relative);
+    const destination = path.join(outDir, destinationPath);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, data);
     extracted++;
