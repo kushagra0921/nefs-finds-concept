@@ -10,7 +10,8 @@ This repository stores a website bundle as a Base64-encoded ZIP archive and incl
 
 ## Requirements
 
-- Node.js
+- Node.js (for the extraction script)
+- Python 3 (optional, for the simple local preview server)
 
 The build script uses Node.js built-in modules only; no package installation is required.
 
@@ -24,10 +25,12 @@ node build.js
 
 The script creates a `site/` directory and extracts the website files into it. It accepts either files stored at the archive root or files under the `nefs-finds-concept/` folder prefix.
 
-To preview the extracted site locally, run:
+## Preview locally
+
+After building, serve the generated directory:
 
 ```bash
-node -e "const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path'); const root = path.resolve('site'); http.createServer((req, res) => { const file = path.join(root, decodeURIComponent(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0])); if (!file.startsWith(root)) { res.writeHead(403).end(); return; } fs.readFile(file, (err, data) => { if (err) { res.writeHead(404).end('Not found'); return; } res.writeHead(200, { 'Content-Type': file.endsWith('.css') ? 'text/css' : file.endsWith('.js') ? 'text/javascript' : 'text/html' }); res.end(data); }); }).listen(3000);"
+python -m http.server 3000 --directory site
 ```
 
 Then open `http://localhost:3000`.
